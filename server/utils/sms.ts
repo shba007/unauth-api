@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto'
+
 interface SMSResponse {
   return: boolean
   request_id: string
@@ -19,7 +21,7 @@ export async function sendOTP(otp: number, phone: number | number[]) {
 }
 
 export function generateOTP(digits = 6) {
-  const min = Number.parseInt(`1${'0'.repeat(digits - 1)}`)
-  const max = Number.parseInt('9'.repeat(digits))
-  return Math.floor(Math.random() * (max - min + 1)) + min
+  const min = 10 ** (digits - 1)
+  const max = 10 ** digits
+  return randomInt(min, max)
 }

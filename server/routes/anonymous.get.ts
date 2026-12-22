@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-export default defineEventHandler<Promise<{ accessToken: string; refreshToken: string }>>(async (event) => {
+export default defineEventHandler<Promise<Omit<AuthResponse, 'user'>>>(async (event) => {
   try {
     const config = useRuntimeConfig()
     const uuid = randomUUID()
@@ -26,7 +26,10 @@ export default defineEventHandler<Promise<{ accessToken: string; refreshToken: s
     const accessToken = createJWTToken('access', response.id, config.authAccessSecret)
     const refreshToken = createJWTToken('refresh', response.id, config.authRefreshSecret)
 
-    return { accessToken, refreshToken }
+    return {
+      isRegistered: false,
+      token: { access: accessToken, refresh: refreshToken },
+    }
   } catch (error: any) {
     console.error('Auth anonymous GET', error)
 

@@ -1,20 +1,43 @@
+const MAX_OTP_ATTEMPTS = 5
+
 export default defineProtectedEventHandler<AuthResponse>(async (event, user) => {
   const config = useRuntimeConfig()
   const storage = useStorage()
-  if (!(user && user.phone)) throw createError({ statusCode: 400, statusMessage: 'Send OTP First' })
+  if (!(user && user.phone)) {
+    throw createError({ statusCode: 400, statusMessage: 'Send OTP First' })
+  }
 
-  const { otp } = await readBody<{ otp: number }>(event)
-  const phoneStatus = (await storage.getItem(`phone:${user.phone}`)) as PhoneStatus
-  console.log({ user, phoneStatus })
+  const { otp } = await readBody<{ otp?: number | string }>(event)
+  if (otp === undefined || otp === null) {
+    throw createError({ statusCode: 400, statusMessage: 'OTP is required' })
+  }
+
+  const phoneStatus = (await storage.getItem(`phone:${user.phone}`)) as PhoneStatus | null
+  if (!phoneStatus || !phoneStatus.otpTimeout) {
+    throw createError({ statusCode: 400, statusMessage: 'Send OTP First' })
+  }
 
   try {
-    if (phoneStatus.otp !== otp)
+    const attempts = phoneStatus.attempts ?? 0
+    if (attempts >= MAX_OTP_ATTEMPTS) {
+      throw createError({
+        statusCode: 429,
+        statusMessage: 'Too many failed OTP attempts',
+      })
+    }
+
+    if (new Date(phoneStatus.otpTimeout).getTime() < Date.now()) {
+      throw createError({ statusCode: 400, statusMessage: 'OTP expired' })
+    }
+
+    if (!safeCompare(String(phoneStatus.otp), String(otp))) {
+      phoneStatus.attempts = attempts + 1
+      await storage.setItem(`phone:${user.phone}`, phoneStatus)
       throw createError({
         statusCode: 401,
         statusMessage: "OTP don't match",
       })
-
-    if (new Date(phoneStatus.otpTimeout).getTime() < Date.now()) throw createError({ statusCode: 400, statusMessage: 'OTP expired' })
+    }
 
     const payload = { phone: user.phone }
     const response = await $fetch('/user/webhook', {
@@ -27,9 +50,11 @@ export default defineProtectedEventHandler<AuthResponse>(async (event, user) => 
     })
 
     user.id = response.id
-    console.log('response', response)
 
-    // Reset retryCount
+    // Invalidate OTP and reset counters
+    phoneStatus.otp = 0
+    phoneStatus.otpTimeout = ''
+    phoneStatus.attempts = 0
     phoneStatus.retryCount = 0
     phoneStatus.verified = true
     await storage.setItem(`phone:${user.phone}`, phoneStatus)
@@ -45,10 +70,14 @@ export default defineProtectedEventHandler<AuthResponse>(async (event, user) => 
   } catch (error: any) {
     console.error('Auth sms/verify POST', error)
 
-    if (error.statusCode === 400 || error.statusCode === 401) {
+    if (error.statusCode === 400 || error.statusCode === 401 || error.statusCode === 429) {
       throw error
-    } else if (error.statusCode === 404) {
-      // Reset retryCount
+    }
+    if (error.statusCode === 404 || error?.response?.status === 404) {
+      // Invalidate OTP and mark phone verified for registration
+      phoneStatus.otp = 0
+      phoneStatus.otpTimeout = ''
+      phoneStatus.attempts = 0
       phoneStatus.retryCount = 0
       phoneStatus.verified = true
       await storage.setItem(`phone:${user.phone}`, phoneStatus)

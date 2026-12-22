@@ -31,7 +31,7 @@ export default defineEventHandler<AuthResponse>(async (event) => {
         user: user,
       }
     } catch (error: any) {
-      if (error.statusCode === 404) {
+      if (error?.statusCode === 404 || error?.response?.status === 404) {
         const user = {
           id: OAuthUser.id,
           name: OAuthUser.name,
@@ -55,7 +55,7 @@ export default defineEventHandler<AuthResponse>(async (event) => {
   } catch (error: any) {
     console.error('Auth oauth/google POST', error)
 
-    if (error.statusCode === 404) throw error
+    if (error?.statusCode && error.statusCode < 500) throw error
 
     throw createError({
       statusCode: 500,

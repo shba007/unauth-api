@@ -29,7 +29,7 @@ export default defineProtectedEventHandler<Omit<AuthResponse, 'user'>>(async (ev
       dob: body.dob,
       gender: body.gender,
     }
-    console.log({ user: payload })
+    console.info('Auth register POST: creating user')
 
     // create new account
     const response = await $fetch('/user/webhook', {
@@ -41,9 +41,9 @@ export default defineProtectedEventHandler<Omit<AuthResponse, 'user'>>(async (ev
       body: payload,
     })
 
-    // Reset retryCount
+    // Reset retryCount and clear verified state to prevent replay
     phoneStatus.retryCount = 0
-    phoneStatus.verified = true
+    phoneStatus.verified = false
     await storage.setItem(`phone:${user.phone}`, phoneStatus)
 
     const accessToken = createJWTToken('access', response.id, config.authAccessSecret)

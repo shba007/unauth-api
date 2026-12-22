@@ -1,25 +1,34 @@
 import JWT from 'jsonwebtoken'
 import crypto from 'node:crypto'
 
+const PHONE_REGEX = /^\+?\d{7,15}$/
+
 export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
   const config = useRuntimeConfig()
   const storage = useStorage()
   const { action, phone } = await readBody<{
-    action: 'login' | 'register'
-    phone: string
+    action?: 'login' | 'register'
+    phone?: string
   }>(event)
 
-  if (action === undefined || phone === undefined)
+  if (!action || !phone || (action !== 'login' && action !== 'register')) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'Action or Phone field is undefined',
+      statusMessage: 'Valid action (login|register) and phone fields are required',
     })
+  }
 
-  let phoneStatus = (await storage.getItem(`phone:${phone}`)) as PhoneStatus
-  // Handle all Errors
+  const normalizedPhone = phone.trim()
+  if (!PHONE_REGEX.test(normalizedPhone)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Invalid phone number format',
+    })
+  }
+
+  let phoneStatus = (await storage.getItem(`phone:${normalizedPhone}`)) as PhoneStatus | null
   if (phoneStatus && new Date(phoneStatus.retryTimeout).getTime() > Date.now()) {
-    // TODO: Send a security alert
-    throw createError({ statusCode: 400, statusMessage: 'Retry not expired' })
+    throw createError({ statusCode: 429, statusMessage: 'Retry not expired' })
   }
 
   try {
@@ -29,15 +38,19 @@ export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
 
     if (token) {
       const payload = JWT.verify(token, config.authSecret) as { id: string }
-      user = (await storage.getItem(`user:${payload.id}`)) as {
+      const existingUser = (await storage.getItem(`user:${payload.id}`)) as {
         id: string
         phone: string
+      } | null
+      if (!existingUser) {
+        throw createError({ statusCode: 401, statusMessage: 'Session Not Found' })
       }
-      user.phone = phone
+      user = existingUser
+      user.phone = normalizedPhone
     } else {
       user = {
         id: crypto.randomUUID(),
-        phone,
+        phone: normalizedPhone,
       }
     }
 
@@ -46,9 +59,8 @@ export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
     let isUserFound = true
     if (action === 'register') {
       try {
-        // Check if user phone number already exists
-        const payload = { phone: phone }
-        const response = await $fetchs('/user/webhook', {
+        const payload = { phone: normalizedPhone }
+        await $fetch('/user/webhook', {
           baseURL: mapURL(config.apiUrl, config.apiUrl, event),
           method: 'GET',
           headers: {
@@ -58,8 +70,12 @@ export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
         })
 
         isUserFound = true
-      } catch {
-        isUserFound = false
+      } catch (error: any) {
+        if (error?.statusCode === 404 || error?.response?.status === 404) {
+          isUserFound = false
+        } else {
+          throw error
+        }
       }
     }
 
@@ -68,13 +84,16 @@ export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
       return { isRegistered: true, token: { auth: authToken } }
     }
 
-    let otp: number | undefined
+    let otp: number
     /* For Test Credentials */
-    if (phone === config.testPhone) {
-      otp = Number.parseInt(config.testOTP)
+    if (config.testPhone && normalizedPhone === config.testPhone) {
+      otp = Number.parseInt(config.testOTP, 10)
     } else {
       otp = generateOTP()
-      if (config.smsSend) await sendOTP(otp, Number.parseInt(phone))
+      if (isEnabled(config.smsSend)) {
+        const numericPhone = normalizedPhone.replace(/^\+/, '')
+        await sendOTP(otp, Number(numericPhone))
+      }
     }
 
     const retryCount = phoneStatus == null ? 0 : ++phoneStatus.retryCount
@@ -84,9 +103,9 @@ export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
       retryCount,
       retryTimeout: addTimeToNow(retryCount >= 3 ? { hour: 3 } : { second: 30 }),
       verified: false,
+      attempts: 0,
     }
 
-    console.log({ user, phone: phoneStatus })
     await storage.setItem(`phone:${user.phone}`, phoneStatus)
 
     const authToken = createJWTToken('auth', user.id, config.authSecret)
@@ -100,7 +119,15 @@ export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
   } catch (error: any) {
     console.error('Auth sms/otp POST', error)
 
-    if (error == 'jwt expired') throw createError({ statusCode: 401, statusMessage: 'Token Expired' })
+    if (error instanceof JWT.TokenExpiredError) {
+      throw createError({ statusCode: 401, statusMessage: 'Token Expired' })
+    }
+    if (error instanceof JWT.JsonWebTokenError) {
+      throw createError({ statusCode: 401, statusMessage: 'Invalid Token' })
+    }
+    if (error?.statusCode && error.statusCode < 500) {
+      throw error
+    }
 
     throw createError({
       statusCode: 500,

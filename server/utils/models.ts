@@ -4,6 +4,7 @@ interface PhoneStatus {
   retryCount: number
   retryTimeout: string
   verified: boolean
+  attempts?: number
 }
 
 interface UserInfo {

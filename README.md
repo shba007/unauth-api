@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="./public/logo.png" lt="Logo" width="80" />
-<p>
-
 # UnAuth API
 
 <p align="center">
@@ -44,7 +40,7 @@ docker node ls
 
 ```bash
 docker volume create \
-  --name unauth-api_data \
+  --name unauth_data \
   --driver local \
   --opt type=none \
   --opt device=~/Algostract/unauth-api/.data \
@@ -54,20 +50,20 @@ docker volume create \
 5. Use Docker Stack to deploy multi-container application
 
 ```bash
-docker stack deploy --compose-file docker-compose.prod.yml unauth-api
+docker stack deploy --compose-file docker-compose.prod.yml unauth
 ```
 
 6. Scale service
 
 ```bash
-docker service scale unauth-api_app=2
+docker service scale unauth_api=2
 ```
 
 7. Verify
 
 ```bash
 docker service ls
-docker service ps unauth-api_app
+docker service ps unauth_api
 ```
 
 ## License

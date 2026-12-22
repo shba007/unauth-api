@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { $fetch } from 'ofetch'
 import JWT from 'jsonwebtoken'
 
@@ -25,6 +25,23 @@ export function createSignature(payload: any, secret: string) {
   const digest = createHmac('sha256', secret).update(JSON.stringify(payload)).digest('hex')
 
   return digest
+}
+
+export function hashToken(token: string) {
+  return createHash('sha256').update(token).digest('hex')
+}
+
+export function safeCompare(a: string, b: string) {
+  const bufA = Buffer.from(a)
+  const bufB = Buffer.from(b)
+  if (bufA.length !== bufB.length) return false
+  return timingSafeEqual(bufA, bufB)
+}
+
+export function isEnabled(value: unknown): boolean {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') return value.trim().toLowerCase() === 'true'
+  return false
 }
 
 export function getGoogleOAuthURL(clientId: string, redirectUrl: string) {
@@ -55,15 +72,15 @@ export async function getGoogleUser({ code, client_id, client_secret, redirect_u
 
   const qs = new URLSearchParams(values)
 
-  const { access_token, id_token } = await $fetch<GoogleTokensResult>('https://oauth2.googleapis.com/token', {
+  const { access_token } = await $fetch<GoogleTokensResult>('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: qs.toString(),
   })
 
-  const response = await $fetch<GoogleUserResult>(`https://www.googleapis.com/oauth2/v2/userinfo?alt=json&access_token=${access_token}`, {
+  const response = await $fetch<GoogleUserResult>('https://www.googleapis.com/oauth2/v2/userinfo?alt=json', {
     method: 'GET',
-    headers: { Authorization: `Bearer ${id_token}` },
+    headers: { Authorization: `Bearer ${access_token}` },
   })
 
   return response
@@ -76,20 +93,47 @@ export function addTimeToNow({ days = 0, hour = 0, minute = 0, second = 0 }: { d
 }
 
 enum TokenType {
-  'auth' = '30m',
-  'refresh' = '',
-  'access' = '3m',
+  auth = '30m',
+  refresh = '30d',
+  access = '3m',
 }
 
 export function createJWTToken(type: 'auth' | 'refresh' | 'access', id: string, secret: string) {
   const expiresIn = TokenType[type]
-  return expiresIn.length > 0 ? JWT.sign({ id }, secret, { expiresIn }) : JWT.sign({ id }, secret)
+  return JWT.sign({ id }, secret, { expiresIn })
 }
 
-export function mapURL(dict: any, urlMap: any, event: any) {
-  const origin = event.node.req.headers.origin ?? 'http://localhost:4000'
+export function mapURL(dict: string | Record<string, string>, urlMap: string | Record<string, string>, event: any): string {
+  if (typeof dict === 'string') {
+    return dict
+  }
 
-  const type = Object.keys(urlMap).find((key) => urlMap[key] === `${origin}/api`)
+  if (typeof urlMap !== 'object' || urlMap === null) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'Invalid URL mapping configuration',
+    })
+  }
 
-  return structuredClone(dict)[type]
+  const origin = event?.node?.req?.headers?.origin
+  const normalizedOrigin = typeof origin === 'string' && origin.length > 0 ? origin : 'http://localhost:4000'
+  const allowedEntries = Object.entries(urlMap)
+  const matched = allowedEntries.find(([, value]) => value === `${normalizedOrigin}/api`)
+
+  if (!matched) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'Origin not allowed',
+    })
+  }
+
+  const resolved = dict[matched[0]]
+  if (!resolved) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'Missing mapped URL for origin',
+    })
+  }
+
+  return resolved
 }
