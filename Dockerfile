@@ -3,7 +3,7 @@ FROM oven/bun:1-alpine AS builder
 WORKDIR /app
 
 COPY package.json bun.lock ./
-COPY nitro.config.ts prisma ./
+COPY nitro.config.ts drizzle.config.ts ./
 
 ENV NITRO_PRESET=bun
 

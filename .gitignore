@@ -24,7 +24,5 @@ coverage
 .env*
 !.env.example
 
-# Prisma files
-prisma/*.db
-prisma/*.db-*
-prisma/generated
+# Drizzle files
+drizzle/meta

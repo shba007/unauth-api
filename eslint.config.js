@@ -1,7 +1,7 @@
 import unjs from 'eslint-config-unjs'
 
 export default unjs({
-  ignores: ['**/.output', '**/.nitro', '**/.netlify', '**/*.gen.*', './prisma/generated'],
+  ignores: ['**/.output', '**/.nitro', '**/.netlify', '**/*.gen.*', './drizzle'],
   rules: {
     'unicorn/no-null': 0,
     'no-undef': 0,

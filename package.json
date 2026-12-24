@@ -18,7 +18,12 @@
   "packageManager": "bun@1.2.16",
   "scripts": {
     "prepare": "husky || true",
-    "postinstall": "nitro prepare && prisma generate",
+    "postinstall": "nitro prepare",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:seed": "bun server/db/seed.ts",
+    "db:studio": "drizzle-kit studio",
     "dev": "nitro dev",
     "detect": "gitleaks git --verbose",
     "lint": "eslint . --fix",
@@ -32,16 +37,18 @@
     "tunnel": "untun tunnel --port 2210 http://localhost:2210"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3",
+    "drizzle-orm": "^0.45.4",
     "jsonwebtoken": "^9.0.3",
     "nitropack": "^2.14.0",
     "ofetch": "^1.5.1",
-    "prisma": "^6.19.3"
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
     "@commitlint/config-conventional": "^19.8.1",
     "@types/jsonwebtoken": "^9.0.10",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",
     "eslint-config-unjs": "^0.4.2",
@@ -51,9 +58,6 @@
   },
   "trustedDependencies": [
     "@parcel/watcher",
-    "@prisma/client",
-    "@prisma/engines",
-    "esbuild",
-    "prisma"
+    "esbuild"
   ]
 }
