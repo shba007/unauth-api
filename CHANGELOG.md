@@ -1,5 +1,25 @@
 # auth-service
 
+## v0.3.13
+
+[compare changes](https://github.com/shba007/unauth-api/compare/v0.3.12...v0.3.13)
+
+### 🚀 Enhancements
+
+- Enhance CORS support and improve API error handling ([11868da](https://github.com/shba007/unauth-api/commit/11868da))
+
+### 💅 Refactors
+
+- Migrate from prisma to drizzle ([5fe00a2](https://github.com/shba007/unauth-api/commit/5fe00a2))
+
+### 🏡 Chore
+
+- Update packages and dependencies ([105d7ac](https://github.com/shba007/unauth-api/commit/105d7ac))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.3.12
 
 [compare changes](https://github.com/shba007/unauth-api/compare/v0.3.11...v0.3.12)
