@@ -1,5 +1,20 @@
 # auth-service
 
+## v0.3.14
+
+### 🚀 Enhancements
+
+- Migrate base structure to nitrotemplate ([d619e08](https://github.com/shba007/unauth-api/commit/d619e08))
+
+### 🏡 Chore
+
+- Apply code fixes [skip ci] ([74d5af6](https://github.com/shba007/unauth-api/commit/74d5af6))
+
+### ❤️ Contributors
+
+- Shba007 ([@shba007](https://github.com/shba007))
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.3.13
 
 [compare changes](https://github.com/shba007/unauth-api/compare/v0.3.12...v0.3.13)
