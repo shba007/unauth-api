@@ -1,3 +1,11 @@
+import { createError, readBody } from 'nitro/h3'
+import { useRuntimeConfig } from 'nitro/runtime-config'
+import { useStorage } from 'nitro/storage'
+import { $fetch } from 'ofetch'
+import { createJWTToken, createSignature, mapURL, safeCompare } from '~/server/utils/helpers'
+import type { AuthResponse, PhoneStatus } from '~/server/utils/models'
+import { defineProtectedEventHandler } from '~/server/utils/wrapper'
+
 const MAX_OTP_ATTEMPTS = 5
 
 export default defineProtectedEventHandler<AuthResponse>(async (event, user) => {
@@ -40,7 +48,7 @@ export default defineProtectedEventHandler<AuthResponse>(async (event, user) => 
     }
 
     const payload = { phone: user.phone }
-    const response = await $fetch('/user/webhook', {
+    const response = await $fetch<{ id: string }>('/user/webhook', {
       baseURL: mapURL(config.apiUrl, config.apiUrl, event),
       method: 'GET',
       headers: {
@@ -74,7 +82,6 @@ export default defineProtectedEventHandler<AuthResponse>(async (event, user) => 
       throw error
     }
     if (error.statusCode === 404 || error?.response?.status === 404) {
-      // Invalidate OTP and mark phone verified for registration
       phoneStatus.otp = 0
       phoneStatus.otpTimeout = ''
       phoneStatus.attempts = 0

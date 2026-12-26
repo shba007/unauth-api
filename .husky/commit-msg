@@ -1,4 +1,5 @@
 #!/usr/bin/env sh
+set -e
 
-#Lint Commit
-bun x commitlint --edit $1
+# Lint commit message
+bunx commitlint --edit "$1"

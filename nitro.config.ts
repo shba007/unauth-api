@@ -1,15 +1,18 @@
+import { defineConfig } from 'nitro'
+import mcp from 'nitro-mcp-toolkit/module'
+
 const corsOrigin = process.env.NITRO_CORS_URL?.trim()
 
-export default defineNitroConfig({
-  compatibilityDate: '2024-12-05',
-  srcDir: 'server',
+export default defineConfig({
+  modules: [mcp()],
+  serverDir: './server',
   routeRules: {
     '/**': {
       cors: true,
       headers: corsOrigin ? { 'Access-Control-Allow-Origin': corsOrigin } : {},
     },
   },
-  storage: {
+  kv: {
     db: {
       driver: 'fs',
       base: './data/db',

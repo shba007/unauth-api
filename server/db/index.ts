@@ -12,9 +12,9 @@ const createDb = () => {
   }
 }
 
-declare const globalThis: {
-  dbGlobal: ReturnType<typeof createDb> | undefined
-} & typeof globalThis
+declare global {
+  var dbGlobal: ReturnType<typeof createDb> | undefined
+}
 
 const dbInstance = globalThis.dbGlobal ?? createDb()
 

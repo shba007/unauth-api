@@ -1,23 +1,38 @@
 #!/usr/bin/env sh
 set -e
 
-# Get the list of staged files
-STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR | sed 's| |\\ |g')
+# Collect staged files safely (handles spaces in paths)
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$STAGED_FILES" ] && exit 0
 
-# If gitleaks is available, scan each staged file
+# Scan each staged file with gitleaks if available
 if command -v gitleaks >/dev/null 2>&1; then
-  for file in $STAGED_FILES; do
-    [ -f "$file" ] && gitleaks detect --source="$file" --no-git --no-banner --verbose
+  echo "$STAGED_FILES" | while IFS= read -r file; do
+    if [ -f "$file" ]; then
+      gitleaks detect --source="$file" --no-git --no-banner --verbose
+    fi
   done
 else
   echo "⚠️ gitleaks not found; skipping secret scan"
 fi
 
-# Lint the staged files
-bun lint $STAGED_FILES
+# Lint staged files with oxlint
+echo "$STAGED_FILES" | while IFS= read -r file; do
+  if [ -f "$file" ]; then
+    bunx oxlint "$file" --fix --no-error-on-unmatched-pattern
+  fi
+done
 
-# Format the staged files, ignoring unknown files
-bun format $STAGED_FILES --ignore-unknown
+# Format staged files with oxfmt
+echo "$STAGED_FILES" | while IFS= read -r file; do
+  if [ -f "$file" ]; then
+    bunx oxfmt "$file" --write --no-error-on-unmatched-pattern --ignore-path=.oxfmtignore
+  fi
+done
 
-# Update the index to mark the changes in the staged files
-git update-index --again
+# Re-stage only the files that were originally staged
+echo "$STAGED_FILES" | while IFS= read -r file; do
+  if [ -f "$file" ]; then
+    git add -- "$file"
+  fi
+done

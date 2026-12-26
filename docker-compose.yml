@@ -1,6 +1,6 @@
 name: 'unauth-dev'
 services:
-  api:
+  app:
     build: .
     restart: on-failure:3
     env_file:

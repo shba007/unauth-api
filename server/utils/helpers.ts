@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { createError } from 'nitro/h3'
 import { $fetch } from 'ofetch'
 import JWT from 'jsonwebtoken'
 
@@ -21,10 +22,8 @@ interface GoogleUserResult {
   locale: string
 }
 
-export function createSignature(payload: any, secret: string) {
-  const digest = createHmac('sha256', secret).update(JSON.stringify(payload)).digest('hex')
-
-  return digest
+export function createSignature(payload: unknown, secret: string) {
+  return createHmac('sha256', secret).update(JSON.stringify(payload)).digest('hex')
 }
 
 export function hashToken(token: string) {
@@ -78,12 +77,10 @@ export async function getGoogleUser({ code, client_id, client_secret, redirect_u
     body: qs.toString(),
   })
 
-  const response = await $fetch<GoogleUserResult>('https://www.googleapis.com/oauth2/v2/userinfo?alt=json', {
+  return await $fetch<GoogleUserResult>('https://www.googleapis.com/oauth2/v2/userinfo?alt=json', {
     method: 'GET',
     headers: { Authorization: `Bearer ${access_token}` },
   })
-
-  return response
 }
 
 export function addTimeToNow({ days = 0, hour = 0, minute = 0, second = 0 }: { days?: number; hour?: number; minute?: number; second?: number }): string {
@@ -115,7 +112,7 @@ export function mapURL(dict: string | Record<string, string>, urlMap: string | R
     })
   }
 
-  const origin = event?.node?.req?.headers?.origin
+  const origin = event?.req?.headers?.get?.('origin') ?? event?.node?.req?.headers?.origin
   const normalizedOrigin = typeof origin === 'string' && origin.length > 0 ? origin : 'http://localhost:4000'
   const allowedEntries = Object.entries(urlMap)
   const matched = allowedEntries.find(([, value]) => value === `${normalizedOrigin}/api`)

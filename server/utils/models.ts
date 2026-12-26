@@ -1,4 +1,4 @@
-interface PhoneStatus {
+export interface PhoneStatus {
   otp: number
   otpTimeout: string
   retryCount: number
@@ -7,7 +7,7 @@ interface PhoneStatus {
   attempts?: number
 }
 
-interface UserInfo {
+export interface UserInfo {
   id: string
   name: string | null
   image: string | null
@@ -15,7 +15,7 @@ interface UserInfo {
   phone: string
 }
 
-interface AuthResponse {
+export interface AuthResponse {
   isRegistered: boolean
   token:
     | {

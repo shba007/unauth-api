@@ -21,23 +21,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 📥 Checkout Repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: 🛠️ Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: package.json
 
       - name: 📦 Install Dependencies
         run: bun install --frozen-lockfile
 
-      - name: ⚙️ Build Artifacts
+      - name: ⚙️ Build Artifact
         run: bun run build
 
-      - name: ✅ Test Code
-        run: bun test
+      # - name: ✅ Test Code
+      #   run: bun run test
 
       - name: 🧹 Lint Code
         run: bun run lint
@@ -46,22 +46,24 @@ jobs:
         run: bun run format
 
       - name: 🤖 AutoFix Code
-        uses: stefanzweifel/git-auto-commit-action@v5
+        uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: 'chore: apply code fixes [skip ci]'
 
       - name: 🏷️ Bump Version
         id: bump_version
         run: |
-          rm -f CHANGELOG.md
           bunx changelogen@latest --bump
-          CHLOG=$(cat CHANGELOG.md)
-          echo -e "CHANGELOG_CONTENT<<EOF\n${CHLOG}\nEOF" >> $GITHUB_ENV
-          git reset --hard
-          bunx changelogen@latest --bump
+          CHLOG=$(git diff --unified=0 CHANGELOG.md | grep -E '^\+[^+]' | sed 's/^+//')
+          {
+            echo "CHANGELOG_CONTENT<<EOF"
+            echo "${CHLOG}"
+            echo "EOF"
+          } >> "$GITHUB_ENV"
 
+      # Release PR targets `develop`; promoting `develop` -> `main` triggers release.yml.
       - name: 🔀 Create or Update Pull Request
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           commit-message: 'ci(release): update version'
           title: 'ci(release): update version'

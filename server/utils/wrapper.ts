@@ -1,6 +1,8 @@
-import type { H3Event } from 'h3'
+import { createError, defineEventHandler, getHeader, type H3Event } from 'nitro/h3'
+import { useRuntimeConfig } from 'nitro/runtime-config'
+import { useStorage } from 'nitro/storage'
 import JWT from 'jsonwebtoken'
-import { UserInfo } from './models'
+import type { UserInfo } from './models'
 
 export interface JWTToken {
   id: string
@@ -13,7 +15,7 @@ export function defineProtectedEventHandler<T>(handler: (event: H3Event, user: U
     const config = useRuntimeConfig()
     const storage = useStorage()
 
-    const authHeader = event.node.req.headers['authorization']
+    const authHeader = getHeader(event, 'authorization')
     const token = authHeader && authHeader.split(' ')[1]
 
     if (!token) {

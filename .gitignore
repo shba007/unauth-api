@@ -1,8 +1,9 @@
 # Nitro dev/build outputs
-.cache
-.data
-.nitro
 .output
+.data
+.nuxt
+.nitro
+.cache
 dist
 
 # Node dependencies
@@ -12,17 +13,17 @@ node_modules
 logs
 *.log
 
-# Test
-coverage
-
 # Misc
 .DS_Store
+.fallow
 .fleet
 .idea
 
 # Env files
-.env*
+.env
+.env.*
 !.env.example
+!.env.native
 
 # Drizzle files
 drizzle/meta

@@ -1,3 +1,10 @@
+import { createError, defineEventHandler, readBody } from 'nitro/h3'
+import { useRuntimeConfig } from 'nitro/runtime-config'
+import { useStorage } from 'nitro/storage'
+import { $fetch } from 'ofetch'
+import { createJWTToken, createSignature, getGoogleUser, mapURL } from '~/server/utils/helpers'
+import type { AuthResponse } from '~/server/utils/models'
+
 export default defineEventHandler<AuthResponse>(async (event) => {
   const config = useRuntimeConfig()
   const storage = useStorage()
@@ -13,7 +20,7 @@ export default defineEventHandler<AuthResponse>(async (event) => {
 
     try {
       const payload = { email: OAuthUser.email }
-      const user = await $fetch('/user/webhook', {
+      const user = await $fetch<{ id: string; name: string; email: string }>('/user/webhook', {
         baseURL: mapURL(config.apiUrl, config.apiUrl, event),
         method: 'GET',
         headers: {
@@ -28,7 +35,7 @@ export default defineEventHandler<AuthResponse>(async (event) => {
       return {
         isRegistered: true,
         token: { access: accessToken, refresh: refreshToken },
-        user: user,
+        user,
       }
     } catch (error: any) {
       if (error?.statusCode === 404 || error?.response?.status === 404) {
@@ -50,7 +57,8 @@ export default defineEventHandler<AuthResponse>(async (event) => {
             email: user.email,
           },
         }
-      } else throw error
+      }
+      throw error
     }
   } catch (error: any) {
     console.error('Auth oauth/google POST', error)

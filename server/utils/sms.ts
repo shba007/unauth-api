@@ -1,4 +1,6 @@
 import { randomInt } from 'node:crypto'
+import { useRuntimeConfig } from 'nitro/runtime-config'
+import { $fetch } from 'ofetch'
 
 interface SMSResponse {
   return: boolean

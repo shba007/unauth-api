@@ -1,5 +1,12 @@
-import JWT from 'jsonwebtoken'
 import crypto from 'node:crypto'
+import { createError, defineEventHandler, getHeader, readBody } from 'nitro/h3'
+import { useRuntimeConfig } from 'nitro/runtime-config'
+import { useStorage } from 'nitro/storage'
+import JWT from 'jsonwebtoken'
+import { $fetch } from 'ofetch'
+import { addTimeToNow, createJWTToken, createSignature, isEnabled, mapURL } from '~/server/utils/helpers'
+import type { AuthResponse, PhoneStatus } from '~/server/utils/models'
+import { generateOTP, sendOTP } from '~/server/utils/sms'
 
 const PHONE_REGEX = /^\+?\d{7,15}$/
 
@@ -32,7 +39,7 @@ export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
   }
 
   try {
-    const authHeader = event.node.req.headers['authorization']
+    const authHeader = getHeader(event, 'authorization')
     const token = authHeader && authHeader.split(' ')[1]
     let user: { id: string; phone: string }
 
@@ -85,7 +92,6 @@ export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
     }
 
     let otp: number
-    /* For Test Credentials */
     if (config.testPhone && normalizedPhone === config.testPhone) {
       otp = Number.parseInt(config.testOTP, 10)
     } else {

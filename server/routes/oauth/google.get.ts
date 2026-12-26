@@ -1,3 +1,7 @@
+import { createError, defineEventHandler } from 'nitro/h3'
+import { useRuntimeConfig } from 'nitro/runtime-config'
+import { getGoogleOAuthURL, mapURL } from '~/server/utils/helpers'
+
 export default defineEventHandler<string>(async (event) => {
   try {
     const config = useRuntimeConfig()

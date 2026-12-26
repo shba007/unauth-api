@@ -1,6 +1,8 @@
 {
-  "extends": "./.nitro/types/tsconfig.json",
+  "extends": ["nitro/tsconfig"],
   "compilerOptions": {
-    "allowSyntheticDefaultImports": true
+    "paths": {
+      "~/*": ["./*"]
+    }
   }
 }

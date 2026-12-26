@@ -1,4 +1,4 @@
-# Code Editor File
+# Code Editor files
 .vs
 .vscode
 
@@ -6,9 +6,10 @@
 .git
 .github
 
-# Nitro dev/build outputs
+# Nuxt dev/build outputs
 .cache
 .data
+.nuxt
 .nitro
 .output
 dist
@@ -34,6 +35,6 @@ coverage
 # Drizzle files
 drizzle/meta
 
-# Dockerfile
+# Docker files
 .dockerignore
 Dockerfile

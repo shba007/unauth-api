@@ -1,7 +1,6 @@
-export default defineEventHandler(() => {
-  const config = useRuntimeConfig().app
-  // com.docker.compose.service || com.docker.swarm.task.name
-  const node = import.meta.env.HOSTNAME || 'unknown-node'
+import { defineEventHandler } from 'nitro/h3'
+import { getHealthStatus } from '~/server/utils/health'
 
-  return { status: 'OK', ...config, node }
+export default defineEventHandler(() => {
+  return getHealthStatus()
 })

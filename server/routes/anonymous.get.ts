@@ -1,4 +1,9 @@
 import { randomUUID } from 'node:crypto'
+import { createError, defineEventHandler } from 'nitro/h3'
+import { useRuntimeConfig } from 'nitro/runtime-config'
+import { $fetch } from 'ofetch'
+import { createJWTToken, createSignature, mapURL } from '~/server/utils/helpers'
+import type { AuthResponse } from '~/server/utils/models'
 
 export default defineEventHandler<Promise<Omit<AuthResponse, 'user'>>>(async (event) => {
   try {
@@ -15,8 +20,7 @@ export default defineEventHandler<Promise<Omit<AuthResponse, 'user'>>>(async (ev
       gender: null,
     }
 
-    // create new account
-    const response = await $fetch('/user/webhook', {
+    const response = await $fetch<{ id: string }>('/user/webhook', {
       baseURL: mapURL(config.apiUrl, config.apiUrl, event),
       method: 'POST',
       headers: { Signature: `${createSignature(payload, config.authWebhook)}` },

@@ -1,3 +1,8 @@
+import { createError, getHeader, readBody } from 'nitro/h3'
+import { useStorage } from 'nitro/storage'
+import { hashToken } from '~/server/utils/helpers'
+import { defineProtectedEventHandler } from '~/server/utils/wrapper'
+
 export default defineProtectedEventHandler<{
   statusCode: number
   statusMessage: string
@@ -5,7 +10,7 @@ export default defineProtectedEventHandler<{
   try {
     const storage = useStorage()
     const body = await readBody<{ refreshToken?: string }>(event).catch(() => ({}))
-    const refreshToken = body?.refreshToken ?? event.node.req.headers['x-refresh-token']
+    const refreshToken = body?.refreshToken ?? getHeader(event, 'x-refresh-token')
 
     if (typeof refreshToken === 'string' && refreshToken.length > 0) {
       await storage.setItem(`revoked:${hashToken(refreshToken)}`, {

@@ -1,5 +1,9 @@
+import { createError, defineEventHandler, readBody } from 'nitro/h3'
+import { useRuntimeConfig } from 'nitro/runtime-config'
+import { useStorage } from 'nitro/storage'
 import JWT from 'jsonwebtoken'
-import type { JWTToken } from '../utils/wrapper'
+import { createJWTToken, hashToken } from '~/server/utils/helpers'
+import type { JWTToken } from '~/server/utils/wrapper'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
