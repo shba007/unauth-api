@@ -1,5 +1,22 @@
 # auth-service
 
+## v0.3.15
+
+[compare changes](https://github.com/shba007/unauth-api/compare/v0.3.14...v0.3.15)
+
+### 🚀 Enhancements
+
+- Add postman workspace and request validation ([bdee37f](https://github.com/shba007/unauth-api/commit/bdee37f))
+
+### 🏡 Chore
+
+- Update environment variable handling and add healthchecks in Docker Compose files ([3e110cb](https://github.com/shba007/unauth-api/commit/3e110cb))
+- Apply betterleaks, readme, and comment rules ([9e91f68](https://github.com/shba007/unauth-api/commit/9e91f68))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.3.14
 
 ### 🚀 Enhancements
