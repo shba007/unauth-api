@@ -1,21 +1,22 @@
-import { createError, readBody } from 'nitro/h3'
+import { createError } from 'nitro/h3'
 import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
 import { $fetch } from 'ofetch'
 import { createJWTToken, createSignature, mapURL, safeCompare } from '~/server/utils/helpers'
 import type { AuthResponse, PhoneStatus } from '~/server/utils/models'
+import { getUpstreamStatus, isClientError, readJSONBody } from '~/server/utils/request'
 import { defineProtectedEventHandler } from '~/server/utils/wrapper'
 
 const MAX_OTP_ATTEMPTS = 5
 
 export default defineProtectedEventHandler<AuthResponse>(async (event, user) => {
   const config = useRuntimeConfig()
-  const storage = useStorage()
+  const storage = useStorage('db')
   if (!(user && user.phone)) {
     throw createError({ statusCode: 400, statusMessage: 'Send OTP First' })
   }
 
-  const { otp } = await readBody<{ otp?: number | string }>(event)
+  const { otp } = await readJSONBody<{ otp: number | string }>(event)
   if (otp === undefined || otp === null) {
     throw createError({ statusCode: 400, statusMessage: 'OTP is required' })
   }
@@ -75,12 +76,8 @@ export default defineProtectedEventHandler<AuthResponse>(async (event, user) => 
       user: { phone: user.phone },
     }
   } catch (error: any) {
-    console.error('Auth sms/verify POST', error)
-
-    if (error.statusCode === 400 || error.statusCode === 401 || error.statusCode === 429) {
-      throw error
-    }
-    if (error.statusCode === 404 || error?.response?.status === 404) {
+    if (isClientError(error)) throw error
+    if (getUpstreamStatus(error) === 404) {
       phoneStatus.otp = 0
       phoneStatus.otpTimeout = ''
       phoneStatus.attempts = 0
@@ -96,6 +93,7 @@ export default defineProtectedEventHandler<AuthResponse>(async (event, user) => 
       }
     }
 
+    console.error('Auth sms/verify POST', error)
     throw createError({
       statusCode: 500,
       statusMessage: 'Some Unknown Error Found',

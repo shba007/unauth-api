@@ -1,0 +1,33 @@
+$kind: http-request
+name: Log In With Google
+method: POST
+url: '{{base_url}}/oauth/google'
+order: 4000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "code": "{{google_code}}"
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      if (!pm.variables.get("google_code")) {
+        pm.execution.skipRequest();
+      }
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      const { token } = pm.response.json();
+      if (token?.auth) pm.collectionVariables.set("auth_token", token.auth);
+      if (token?.access) pm.collectionVariables.set("access_token", token.access);
+      if (token?.refresh) pm.collectionVariables.set("refresh_token", token.refresh);

@@ -1,0 +1,35 @@
+$kind: http-example
+name: 200 OTP Sent
+request:
+  method: POST
+  url: '{{base_url}}/sms/otp'
+  headers:
+    - key: Accept
+      value: 'application/json'
+    - key: Content-Type
+      value: 'application/json'
+  body:
+    type: json
+    content: |-
+      {
+        "action": "register",
+        "phone": "{{phone}}"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    - key: Content-Type
+      value: application/json;charset=UTF-8
+  body:
+    type: json
+    content: |-
+      {
+        "isRegistered": false,
+        "timeoutAt": "2026-12-27T11:08:25Z",
+        "retryTimeoutAt": "2026-12-27T11:03:55Z",
+        "token": {
+          "auth": "<auth token>"
+        }
+      }
+order: 1000

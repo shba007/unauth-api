@@ -1,0 +1,32 @@
+$kind: http-example
+name: 401 Invalid Token
+request:
+  method: POST
+  url: '{{base_url}}/sms/verify'
+  headers:
+    - key: Accept
+      value: 'application/json'
+    - key: Content-Type
+      value: 'application/json'
+    - key: Authorization
+      value: 'Bearer {{auth_token}}'
+  body:
+    type: json
+    content: |-
+      {}
+response:
+  statusCode: 401
+  statusText: Unauthorized
+  headers:
+    - key: Content-Type
+      value: application/json; charset=utf-8
+  body:
+    type: json
+    content: |-
+      {
+        "error": true,
+        "status": 401,
+        "statusText": "Invalid Token",
+        "message": "Invalid Token"
+      }
+order: 8000

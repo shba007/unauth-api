@@ -1,0 +1,33 @@
+$kind: http-example
+name: 400 Invalid Phone
+request:
+  method: POST
+  url: '{{base_url}}/sms/otp'
+  headers:
+    - key: Accept
+      value: 'application/json'
+    - key: Content-Type
+      value: 'application/json'
+  body:
+    type: json
+    content: |-
+      {
+        "action": "login",
+        "phone": "12ab"
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    - key: Content-Type
+      value: application/json; charset=utf-8
+  body:
+    type: json
+    content: |-
+      {
+        "error": true,
+        "status": 400,
+        "statusText": "Invalid phone number format",
+        "message": "Invalid phone number format"
+      }
+order: 4000

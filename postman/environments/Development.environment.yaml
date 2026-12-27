@@ -1,0 +1,22 @@
+name: Development
+values:
+  - key: base_url
+    value: http://localhost:3000
+    enabled: true
+    type: default
+    description: Nitro dev server started with bun run dev
+  - key: test_phone
+    value: ''
+    enabled: true
+    type: default
+    description: Must equal NITRO_TEST_PHONE on the target; any other number can receive a real SMS
+  - key: test_otp
+    value: ''
+    enabled: true
+    type: secret
+    description: NITRO_TEST_OTP on the target; keep the value out of Git
+  - key: google_code
+    value: ''
+    enabled: true
+    type: secret
+    description: One-time code from the Google redirect

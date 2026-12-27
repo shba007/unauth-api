@@ -1,0 +1,27 @@
+$kind: mcp-request
+name: Call Health Tool
+transport: sse
+url: '{{base_url}}/mcp'
+order: 2000
+message: |-
+  {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/call",
+    "params": {
+      "name": "health",
+      "arguments": {}
+    }
+  }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test("Tool call succeeds", function () {
+        pm.expect(pm.response.result.isError).to.not.eql(true);
+      });
+      pm.test("Returns OK health tool result", function () {
+        const payload = JSON.parse(pm.response.result.content[0].text);
+        pm.expect(payload.status).to.eql("OK");
+        pm.expect(payload).to.include.all.keys("version", "buildTime", "node");
+      });

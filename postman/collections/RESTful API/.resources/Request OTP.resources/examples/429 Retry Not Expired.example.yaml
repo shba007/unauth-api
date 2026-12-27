@@ -1,0 +1,33 @@
+$kind: http-example
+name: 429 Retry Not Expired
+request:
+  method: POST
+  url: '{{base_url}}/sms/otp'
+  headers:
+    - key: Accept
+      value: 'application/json'
+    - key: Content-Type
+      value: 'application/json'
+  body:
+    type: json
+    content: |-
+      {
+        "action": "login",
+        "phone": "+15550109001"
+      }
+response:
+  statusCode: 429
+  statusText: Too Many Requests
+  headers:
+    - key: Content-Type
+      value: application/json; charset=utf-8
+  body:
+    type: json
+    content: |-
+      {
+        "error": true,
+        "status": 429,
+        "statusText": "Retry not expired",
+        "message": "Retry not expired"
+      }
+order: 9000

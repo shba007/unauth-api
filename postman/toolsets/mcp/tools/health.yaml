@@ -1,0 +1,17 @@
+version: 1
+id: 63c48e16-d987-438a-be24-7a896540670a
+name: health
+title: Health
+description: Get health, version, buildTime, and node
+inputSchema:
+  type: object
+  properties: {}
+implementation:
+  type: static
+  response:
+    type: json
+    value:
+      status: OK
+      version: unknown
+      buildTime: unknown
+      node: unknown-node

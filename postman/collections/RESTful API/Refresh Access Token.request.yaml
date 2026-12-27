@@ -1,0 +1,32 @@
+$kind: http-request
+name: Refresh Access Token
+method: PUT
+url: '{{base_url}}/token'
+order: 8000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "refreshToken": "{{refresh_token}}"
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      if (!pm.variables.get("refresh_token")) {
+        pm.execution.skipRequest();
+      }
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Returns a new access token", function () {
+        pm.expect(pm.response.json().accessToken).to.be.a("string");
+      });

@@ -1,0 +1,39 @@
+$kind: http-request
+name: Verify OTP
+method: POST
+url: '{{base_url}}/sms/verify'
+order: 6000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{auth_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "otp": "{{test_otp}}"
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      if (!pm.variables.get("auth_token")) {
+        pm.execution.skipRequest();
+      }
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      const { token } = pm.response.json();
+      if (token?.auth) pm.collectionVariables.set("auth_token", token.auth);
+      if (token?.access) pm.collectionVariables.set("access_token", token.access);
+      if (token?.refresh) pm.collectionVariables.set("refresh_token", token.refresh);
+      pm.collectionVariables.set("can_register", pm.response.json().isRegistered ? "" : "true");

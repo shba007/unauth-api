@@ -1,0 +1,21 @@
+type: dataset
+name: OTP Validation
+id: 30411b3b-44ac-4ecb-bf72-a9f17721bc98
+description: Rejected inputs for POST /sms/otp; no row can send an SMS
+data_dir: .resources
+sources:
+  - from: embedded_datasource
+    datasource:
+      name: cases
+      id: 2622da8a-59c9-4f4e-b486-0a7e854f32a3
+      format: csv
+      source_type: static
+      location:
+        type: local_filesystem
+        value: .resources/cases.csv
+views:
+  - from: embedded_view
+    view:
+      name: All Cases
+      id: 2fd2a137-46df-48f2-ac18-836c079d3597
+      query: SELECT label, action, phone, expected_status, expected_message FROM cases

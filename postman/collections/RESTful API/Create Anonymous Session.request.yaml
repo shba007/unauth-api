@@ -1,0 +1,24 @@
+$kind: http-request
+name: Create Anonymous Session
+method: GET
+url: '{{base_url}}/anonymous'
+order: 2000
+headers:
+  - key: Accept
+    value: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Returns access and refresh tokens", function () {
+        const json = pm.response.json();
+        pm.expect(json.isRegistered).to.eql(false);
+        pm.expect(json.token).to.include.all.keys("access", "refresh");
+      });
+      const { token } = pm.response.json();
+      if (token?.auth) pm.collectionVariables.set("auth_token", token.auth);
+      if (token?.access) pm.collectionVariables.set("access_token", token.access);
+      if (token?.refresh) pm.collectionVariables.set("refresh_token", token.refresh);

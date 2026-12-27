@@ -100,6 +100,17 @@ export function createJWTToken(type: 'auth' | 'refresh' | 'access', id: string, 
   return JWT.sign({ id }, secret, { expiresIn })
 }
 
+export function verifyJWTToken(token: string, secret: string): { status: 'valid'; id: string } | { status: 'expired' | 'invalid' } {
+  try {
+    const { id } = JWT.verify(token, secret) as { id: string }
+    return { status: 'valid', id }
+  } catch (error) {
+    if (error instanceof JWT.TokenExpiredError) return { status: 'expired' }
+    if (error instanceof JWT.JsonWebTokenError) return { status: 'invalid' }
+    throw error
+  }
+}
+
 export function mapURL(dict: string | Record<string, string>, urlMap: string | Record<string, string>, event: any): string {
   if (typeof dict === 'string') {
     return dict

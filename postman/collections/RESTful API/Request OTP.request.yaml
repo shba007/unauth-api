@@ -1,0 +1,38 @@
+$kind: http-request
+name: Request OTP
+method: POST
+url: '{{base_url}}/sms/otp'
+order: 5000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "action": "{{action}}",
+      "phone": "{{phone}}"
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      if (!pm.iterationData.has("expected_status") && !pm.environment.get("test_phone")) {
+        pm.execution.skipRequest();
+      }
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const expected = pm.iterationData.has("expected_status") ? Number(pm.iterationData.get("expected_status")) : 200;
+      const label = pm.iterationData.get("label") ?? "test phone";
+      const json = pm.response.json();
+      pm.test(`${label}: status code is ${expected}`, function () {
+        pm.response.to.have.status(expected);
+      });
+      pm.test(`${label}: returns the expected body`, function () {
+        if (expected === 200) pm.expect(json.token.auth).to.be.a("string");
+        else pm.expect(json.message).to.eql(pm.iterationData.get("expected_message"));
+      });
+      if (json.token?.auth) pm.collectionVariables.set("auth_token", json.token.auth);

@@ -1,0 +1,38 @@
+$kind: http-example
+name: 200 Registered User
+request:
+  method: POST
+  url: '{{base_url}}/oauth/google'
+  headers:
+    - key: Accept
+      value: 'application/json'
+    - key: Content-Type
+      value: 'application/json'
+  body:
+    type: json
+    content: |-
+      {
+        "code": "{{google_code}}"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    - key: Content-Type
+      value: application/json;charset=UTF-8
+  body:
+    type: json
+    content: |-
+      {
+        "isRegistered": true,
+        "token": {
+          "access": "<access token>",
+          "refresh": "<refresh token>"
+        },
+        "user": {
+          "id": "18031c43-d574-4f56-9c01-29e355e0154e",
+          "name": "John Doe",
+          "email": "john.doe@example.com"
+        }
+      }
+order: 1000

@@ -1,0 +1,45 @@
+$kind: http-request
+name: Register User
+method: POST
+url: '{{base_url}}/register'
+order: 7000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{auth_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "name": "Jane Doe",
+      "image": null,
+      "email": "jane.doe@example.com",
+      "dob": "1990-01-01T00:00:00.000Z",
+      "gender": "Other"
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      if (!pm.variables.get("can_register")) {
+        pm.execution.skipRequest();
+      }
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("User is registered", function () {
+        pm.expect(pm.response.json().isRegistered).to.eql(true);
+      });
+      const { token } = pm.response.json();
+      if (token?.auth) pm.collectionVariables.set("auth_token", token.auth);
+      if (token?.access) pm.collectionVariables.set("access_token", token.access);
+      if (token?.refresh) pm.collectionVariables.set("refresh_token", token.refresh);

@@ -1,15 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import { createError, readBody } from 'nitro/h3'
+import { createError } from 'nitro/h3'
 import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
 import { $fetch } from 'ofetch'
 import { createJWTToken, createSignature, mapURL } from '~/server/utils/helpers'
 import type { AuthResponse, PhoneStatus } from '~/server/utils/models'
+import { getUpstreamStatus, isClientError, readJSONBody } from '~/server/utils/request'
 import { defineProtectedEventHandler } from '~/server/utils/wrapper'
 
 export default defineProtectedEventHandler<Omit<AuthResponse, 'user'>>(async (event, user) => {
   const config = useRuntimeConfig()
-  const storage = useStorage()
+  const storage = useStorage('db')
 
   try {
     const phoneStatus = (await storage.getItem(`phone:${user.phone}`)) as PhoneStatus | null
@@ -21,13 +22,16 @@ export default defineProtectedEventHandler<Omit<AuthResponse, 'user'>>(async (ev
       })
     }
 
-    const body = await readBody<{
+    const body = await readJSONBody<{
       name: string | null
       image: string | null
       email: string | null
       dob: string
       gender: string
     }>(event)
+    if (typeof body.dob !== 'string' || Number.isNaN(Date.parse(body.dob)) || typeof body.gender !== 'string' || !body.gender) {
+      throw createError({ statusCode: 400, statusMessage: 'Valid dob and gender fields are required' })
+    }
     const payload = {
       id: randomUUID(),
       name: user.name ?? body.name,
@@ -61,8 +65,13 @@ export default defineProtectedEventHandler<Omit<AuthResponse, 'user'>>(async (ev
       token: { access: accessToken, refresh: refreshToken },
     }
   } catch (error: any) {
-    if (error.statusCode === 400) throw error
-    if (error.statusCode === 409) {
+    if (isClientError(error)) throw error
+
+    const upstreamStatus = getUpstreamStatus(error)
+    if (upstreamStatus === 400 || upstreamStatus === 422) {
+      throw createError({ statusCode: 400, statusMessage: 'Invalid registration details' })
+    }
+    if (upstreamStatus === 409) {
       throw createError({
         statusCode: 409,
         statusMessage: 'Phone or Email already exists',

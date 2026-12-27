@@ -1,0 +1,18 @@
+$kind: collection
+name: RESTful API
+description: Authentication endpoints for unauth-api.
+variables:
+  - key: base_url
+    value: 'http://localhost:3000'
+  - key: action
+    value: 'register'
+  - key: phone
+    value: '{{test_phone}}'
+  - key: auth_token
+    value: ''
+  - key: access_token
+    value: ''
+  - key: refresh_token
+    value: ''
+  - key: can_register
+    value: ''

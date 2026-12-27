@@ -7,6 +7,7 @@
 .github
 
 # Nuxt dev/build outputs
+/data
 .cache
 .data
 .nuxt

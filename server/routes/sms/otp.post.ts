@@ -1,24 +1,25 @@
 import crypto from 'node:crypto'
-import { createError, defineEventHandler, getHeader, readBody } from 'nitro/h3'
+import { createError, defineEventHandler, getHeader } from 'nitro/h3'
 import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
 import JWT from 'jsonwebtoken'
 import { $fetch } from 'ofetch'
 import { addTimeToNow, createJWTToken, createSignature, isEnabled, mapURL } from '~/server/utils/helpers'
 import type { AuthResponse, PhoneStatus } from '~/server/utils/models'
+import { getUpstreamStatus, isClientError, readJSONBody } from '~/server/utils/request'
 import { generateOTP, sendOTP } from '~/server/utils/sms'
 
 const PHONE_REGEX = /^\+?\d{7,15}$/
 
 export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
   const config = useRuntimeConfig()
-  const storage = useStorage()
-  const { action, phone } = await readBody<{
-    action?: 'login' | 'register'
-    phone?: string
+  const storage = useStorage('db')
+  const { action, phone } = await readJSONBody<{
+    action: 'login' | 'register'
+    phone: string
   }>(event)
 
-  if (!action || !phone || (action !== 'login' && action !== 'register')) {
+  if (!action || !phone || typeof phone !== 'string' || (action !== 'login' && action !== 'register')) {
     throw createError({
       statusCode: 400,
       statusMessage: 'Valid action (login|register) and phone fields are required',
@@ -78,7 +79,7 @@ export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
 
         isUserFound = true
       } catch (error: any) {
-        if (error?.statusCode === 404 || error?.response?.status === 404) {
+        if (getUpstreamStatus(error) === 404) {
           isUserFound = false
         } else {
           throw error
@@ -123,18 +124,15 @@ export default defineEventHandler<Omit<AuthResponse, 'user'>>(async (event) => {
       token: { auth: authToken },
     }
   } catch (error: any) {
-    console.error('Auth sms/otp POST', error)
-
+    if (isClientError(error)) throw error
     if (error instanceof JWT.TokenExpiredError) {
       throw createError({ statusCode: 401, statusMessage: 'Token Expired' })
     }
     if (error instanceof JWT.JsonWebTokenError) {
       throw createError({ statusCode: 401, statusMessage: 'Invalid Token' })
     }
-    if (error?.statusCode && error.statusCode < 500) {
-      throw error
-    }
 
+    console.error('Auth sms/otp POST', error)
     throw createError({
       statusCode: 500,
       statusMessage: 'Some Unknown Error Found',

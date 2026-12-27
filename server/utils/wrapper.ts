@@ -13,7 +13,7 @@ export interface JWTToken {
 export function defineProtectedEventHandler<T>(handler: (event: H3Event, user: UserInfo) => T | Promise<T>) {
   return defineEventHandler<T>(async (event) => {
     const config = useRuntimeConfig()
-    const storage = useStorage()
+    const storage = useStorage('db')
 
     const authHeader = getHeader(event, 'authorization')
     const token = authHeader && authHeader.split(' ')[1]

@@ -1,0 +1,37 @@
+$kind: http-request
+name: Log Out
+method: DELETE
+url: '{{base_url}}/logout'
+order: 9000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{auth_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "refreshToken": "{{refresh_token}}"
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      if (!pm.variables.get("refresh_token")) {
+        pm.execution.skipRequest();
+      }
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 202", function () {
+        pm.response.to.have.status(202);
+      });
+      pm.test("Confirms the logout", function () {
+        pm.expect(pm.response.json().statusMessage).to.eql("Logout Successfully");
+      });

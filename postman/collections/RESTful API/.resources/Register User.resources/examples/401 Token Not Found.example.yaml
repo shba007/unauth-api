@@ -1,0 +1,30 @@
+$kind: http-example
+name: 401 Token Not Found
+request:
+  method: POST
+  url: '{{base_url}}/register'
+  headers:
+    - key: Accept
+      value: 'application/json'
+    - key: Content-Type
+      value: 'application/json'
+  body:
+    type: json
+    content: |-
+      {}
+response:
+  statusCode: 401
+  statusText: Unauthorized
+  headers:
+    - key: Content-Type
+      value: application/json; charset=utf-8
+  body:
+    type: json
+    content: |-
+      {
+        "error": true,
+        "status": 401,
+        "statusText": "Token Not found",
+        "message": "Token Not found"
+      }
+order: 6000

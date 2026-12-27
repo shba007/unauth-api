@@ -1,0 +1,18 @@
+$kind: http-request
+name: Get Google OAuth URL
+method: GET
+url: '{{base_url}}/oauth/google'
+order: 3000
+headers:
+  - key: Accept
+    value: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Returns the Google consent URL", function () {
+        pm.expect(pm.response.text()).to.include("https://accounts.google.com/o/oauth2/v2/auth?");
+      });

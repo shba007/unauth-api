@@ -1,0 +1,9 @@
+label,action,phone,expected_status,expected_message
+missing action,,"+15550100001",400,Valid action (login|register) and phone fields are required
+unknown action,delete,"+15550100001",400,Valid action (login|register) and phone fields are required
+missing phone,login,"",400,Valid action (login|register) and phone fields are required
+blank phone,login,"   ",400,Invalid phone number format
+letters in phone,login,"+1555abc0001",400,Invalid phone number format
+6 digits is too short,login,"123456",400,Invalid phone number format
+16 digits is too long,register,"1234567890123456",400,Invalid phone number format
+double plus,register,"++15550100001",400,Invalid phone number format

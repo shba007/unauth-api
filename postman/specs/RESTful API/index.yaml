@@ -1,0 +1,889 @@
+openapi: '3.1.0'
+info:
+  title: 'RESTful API'
+  version: '0.3.14'
+  description: 'Authentication endpoints for unauth-api.'
+  license:
+    name: 'MIT'
+    identifier: 'MIT'
+servers:
+  - url: 'http://localhost:3000'
+    description: 'Development (bun run dev)'
+  - url: 'http://localhost:2210'
+    description: 'Stage (local Docker)'
+tags:
+  - name: 'Health'
+    description: 'Service status and build information.'
+  - name: 'Session'
+    description: 'Anonymous sessions, registration, token refresh, and logout.'
+  - name: 'Google'
+    description: 'Google OAuth2 login.'
+  - name: 'SMS'
+    description: 'One-time password login by phone.'
+paths:
+  '/health':
+    get:
+      operationId: 'getHealth'
+      summary: 'Get Health'
+      description: 'Get service health.'
+      tags:
+        - 'Health'
+      security: []
+      responses:
+        '200':
+          description: 'The request succeeded.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: 'OK'
+                version: 'unknown'
+                buildTime: 'unknown'
+                node: 'a8f9421bd76b'
+  '/anonymous':
+    get:
+      operationId: 'createAnonymousSession'
+      summary: 'Create Anonymous Session'
+      description: 'Create an anonymous user and issue access and refresh tokens.'
+      tags:
+        - 'Session'
+      security: []
+      responses:
+        '200':
+          description: 'The request succeeded.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/AuthResult'
+              example:
+                isRegistered: false
+                token:
+                  access: '<access token>'
+                  refresh: '<refresh token>'
+        '500':
+          description: 'The server or a service it calls failed.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: true
+                status: 500
+                statusText: 'Some Unknown Error Found'
+                message: 'Some Unknown Error Found'
+  '/oauth/google':
+    get:
+      operationId: 'getGoogleOAuthUrl'
+      summary: 'Get Google OAuth URL'
+      description: 'Get the Google consent page URL as plain text.'
+      tags:
+        - 'Google'
+      security: []
+      responses:
+        '200':
+          description: 'The request succeeded.'
+          content:
+            'text/plain':
+              schema:
+                type: 'string'
+                format: 'uri'
+              example: 'https://accounts.google.com/o/oauth2/v2/auth?client_id=example-client-id&redirect_uri=http%3A%2F%2Flocalhost%3A4000%2Foauth%2Fgoogle&access_type=offline&response_type=code&prompt=consent&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email'
+    post:
+      operationId: 'logInWithGoogle'
+      summary: 'Log In With Google'
+      description: 'Exchange a Google authorization code for tokens.'
+      tags:
+        - 'Google'
+      security: []
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              $ref: '#/components/schemas/GoogleLogin'
+      responses:
+        '200':
+          description: 'The request succeeded.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/AuthResult'
+              examples:
+                registeredUser:
+                  summary: 'Registered User'
+                  value:
+                    isRegistered: true
+                    token:
+                      access: '<access token>'
+                      refresh: '<refresh token>'
+                    user:
+                      id: '18031c43-d574-4f56-9c01-29e355e0154e'
+                      name: 'John Doe'
+                      email: 'john.doe@example.com'
+                newUser:
+                  summary: 'New User'
+                  value:
+                    isRegistered: false
+                    token:
+                      auth: '<auth token>'
+                    user:
+                      name: 'Jane Doe'
+                      email: 'jane.doe@example.com'
+        '400':
+          description: 'The request is invalid or out of sequence.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                codeRequired:
+                  summary: 'Code Required'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'Google authorization code is required'
+                    message: 'Google authorization code is required'
+                codeRejected:
+                  summary: 'Code Rejected'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'Google authorization code is invalid or expired'
+                    message: 'Google authorization code is invalid or expired'
+                emptyBody:
+                  summary: 'Empty Body'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'A JSON object body is required'
+                    message: 'A JSON object body is required'
+        '500':
+          description: 'The server or a service it calls failed.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: true
+                status: 500
+                statusText: 'Some Unknown Error Found'
+                message: 'Some Unknown Error Found'
+  '/sms/otp':
+    post:
+      operationId: 'requestOtp'
+      summary: 'Request OTP'
+      description: 'Send a one-time password to a phone number.'
+      tags:
+        - 'SMS'
+      security:
+        - {}
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              $ref: '#/components/schemas/OtpRequest'
+      responses:
+        '200':
+          description: 'The request succeeded.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/AuthResult'
+              examples:
+                oTPSent:
+                  summary: 'OTP Sent'
+                  value:
+                    isRegistered: false
+                    timeoutAt: '2026-12-27T11:08:25Z'
+                    retryTimeoutAt: '2026-12-27T11:03:55Z'
+                    token:
+                      auth: '<auth token>'
+                alreadyRegistered:
+                  summary: 'Already Registered'
+                  value:
+                    isRegistered: true
+                    token:
+                      auth: '<auth token>'
+        '400':
+          description: 'The request is invalid or out of sequence.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missingFields:
+                  summary: 'Missing Fields'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'Valid action (login|register) and phone fields are required'
+                    message: 'Valid action (login|register) and phone fields are required'
+                invalidPhone:
+                  summary: 'Invalid Phone'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'Invalid phone number format'
+                    message: 'Invalid phone number format'
+                invalidJSON:
+                  summary: 'Invalid JSON'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'Bad Request'
+                    message: 'Invalid JSON body'
+                emptyBody:
+                  summary: 'Empty Body'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'A JSON object body is required'
+                    message: 'A JSON object body is required'
+        '401':
+          description: 'The token or credential is missing, invalid, expired, or revoked.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidToken:
+                  summary: 'Invalid Token'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Invalid Token'
+                    message: 'Invalid Token'
+                tokenExpired:
+                  summary: 'Token Expired'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Token Expired'
+                    message: 'Token Expired'
+                sessionNotFound:
+                  summary: 'Session Not Found'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Session Not Found'
+                    message: 'Session Not Found'
+        '429':
+          description: 'Too many requests or attempts.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: true
+                status: 429
+                statusText: 'Retry not expired'
+                message: 'Retry not expired'
+        '500':
+          description: 'The server or a service it calls failed.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: true
+                status: 500
+                statusText: 'Some Unknown Error Found'
+                message: 'Some Unknown Error Found'
+  '/sms/verify':
+    post:
+      operationId: 'verifyOtp'
+      summary: 'Verify OTP'
+      description: 'Verify the one-time password for the current session.'
+      tags:
+        - 'SMS'
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              $ref: '#/components/schemas/OtpVerification'
+      responses:
+        '200':
+          description: 'The request succeeded.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/AuthResult'
+              examples:
+                registeredUser:
+                  summary: 'Registered User'
+                  value:
+                    isRegistered: true
+                    token:
+                      access: '<access token>'
+                      refresh: '<refresh token>'
+                    user:
+                      phone: '+15550100200'
+                newUser:
+                  summary: 'New User'
+                  value:
+                    isRegistered: false
+                    token:
+                      auth: '<auth token>'
+                    user:
+                      phone: '+15550100001'
+        '400':
+          description: 'The request is invalid or out of sequence.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                emptyBody:
+                  summary: 'Empty Body'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'A JSON object body is required'
+                    message: 'A JSON object body is required'
+                oTPRequired:
+                  summary: 'OTP Required'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'OTP is required'
+                    message: 'OTP is required'
+                sendOTPFirst:
+                  summary: 'Send OTP First'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'Send OTP First'
+                    message: 'Send OTP First'
+                oTPExpired:
+                  summary: 'OTP Expired'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'OTP expired'
+                    message: 'OTP expired'
+        '401':
+          description: 'The token or credential is missing, invalid, expired, or revoked.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                tokenNotFound:
+                  summary: 'Token Not Found'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Token Not found'
+                    message: 'Token Not found'
+                invalidToken:
+                  summary: 'Invalid Token'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Invalid Token'
+                    message: 'Invalid Token'
+                tokenExpired:
+                  summary: 'Token Expired'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Token Expired'
+                    message: 'Token Expired'
+                sessionNotFound:
+                  summary: 'Session Not Found'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Session Not Found'
+                    message: 'Session Not Found'
+                oTPMismatch:
+                  summary: 'OTP Mismatch'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: "OTP don't match"
+                    message: "OTP don't match"
+        '429':
+          description: 'Too many requests or attempts.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: true
+                status: 429
+                statusText: 'Too many failed OTP attempts'
+                message: 'Too many failed OTP attempts'
+        '500':
+          description: 'The server or a service it calls failed.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: true
+                status: 500
+                statusText: 'Some Unknown Error Found'
+                message: 'Some Unknown Error Found'
+  '/register':
+    post:
+      operationId: 'registerUser'
+      summary: 'Register User'
+      description: 'Create the user after the phone number is verified.'
+      tags:
+        - 'Session'
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              $ref: '#/components/schemas/Registration'
+      responses:
+        '200':
+          description: 'The request succeeded.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/AuthResult'
+              example:
+                isRegistered: true
+                token:
+                  access: '<access token>'
+                  refresh: '<refresh token>'
+        '400':
+          description: 'The request is invalid or out of sequence.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                logInFirst:
+                  summary: 'Log In First'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'OAuth or SMS Login first'
+                    message: 'OAuth or SMS Login first'
+                emptyBody:
+                  summary: 'Empty Body'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'A JSON object body is required'
+                    message: 'A JSON object body is required'
+                missingFields:
+                  summary: 'Missing Fields'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'Valid dob and gender fields are required'
+                    message: 'Valid dob and gender fields are required'
+                rejectedDetails:
+                  summary: 'Rejected Details'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'Invalid registration details'
+                    message: 'Invalid registration details'
+        '401':
+          description: 'The token or credential is missing, invalid, expired, or revoked.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                tokenNotFound:
+                  summary: 'Token Not Found'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Token Not found'
+                    message: 'Token Not found'
+                invalidToken:
+                  summary: 'Invalid Token'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Invalid Token'
+                    message: 'Invalid Token'
+                tokenExpired:
+                  summary: 'Token Expired'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Token Expired'
+                    message: 'Token Expired'
+                sessionNotFound:
+                  summary: 'Session Not Found'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Session Not Found'
+                    message: 'Session Not Found'
+        '409':
+          description: 'The phone or email already exists.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: true
+                status: 409
+                statusText: 'Phone or Email already exists'
+                message: 'Phone or Email already exists'
+        '500':
+          description: 'The server or a service it calls failed.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: true
+                status: 500
+                statusText: 'Some Unknown Error Found'
+                message: 'Some Unknown Error Found'
+  '/token':
+    put:
+      operationId: 'refreshAccessToken'
+      summary: 'Refresh Access Token'
+      description: 'Issue a new access token from a refresh token.'
+      tags:
+        - 'Session'
+      security: []
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              $ref: '#/components/schemas/RefreshToken'
+      responses:
+        '200':
+          description: 'The request succeeded.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/AccessToken'
+              example:
+                accessToken: '<access token>'
+        '400':
+          description: 'The request is invalid or out of sequence.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                emptyBody:
+                  summary: 'Empty Body'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'A JSON object body is required'
+                    message: 'A JSON object body is required'
+                invalidJSON:
+                  summary: 'Invalid JSON'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'Bad Request'
+                    message: 'Invalid JSON body'
+        '401':
+          description: 'The token or credential is missing, invalid, expired, or revoked.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                tokenMissing:
+                  summary: 'Token Missing'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Refresh Token not found'
+                    message: 'Refresh Token not found'
+                tokenInvalid:
+                  summary: 'Token Invalid'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Refresh Token is not valid'
+                    message: 'Refresh Token is not valid'
+                tokenExpired:
+                  summary: 'Token Expired'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Refresh Token Expired'
+                    message: 'Refresh Token Expired'
+                tokenRevoked:
+                  summary: 'Token Revoked'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Refresh Token has been revoked'
+                    message: 'Refresh Token has been revoked'
+  '/logout':
+    delete:
+      operationId: 'logOut'
+      summary: 'Log Out'
+      description: 'Revoke the refresh token and end any unfinished login. A valid refresh token is enough; an auth token is needed only without one.'
+      tags:
+        - 'Session'
+      security:
+        - {}
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          'application/json':
+            schema:
+              $ref: '#/components/schemas/RefreshToken'
+      responses:
+        '202':
+          description: 'The logout was accepted.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/LogoutResult'
+              example:
+                statusCode: 202
+                statusMessage: 'Logout Successfully'
+        '400':
+          description: 'The request is invalid or out of sequence.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                refreshTokenRequired:
+                  summary: 'Refresh Token Required'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'Refresh Token is required'
+                    message: 'Refresh Token is required'
+                invalidJSON:
+                  summary: 'Invalid JSON'
+                  value:
+                    error: true
+                    status: 400
+                    statusText: 'Bad Request'
+                    message: 'Invalid JSON body'
+        '401':
+          description: 'The token or credential is missing, invalid, expired, or revoked.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                tokenNotFound:
+                  summary: 'Token Not Found'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Token Not found'
+                    message: 'Token Not found'
+                invalidToken:
+                  summary: 'Invalid Token'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Invalid Token'
+                    message: 'Invalid Token'
+                tokenExpired:
+                  summary: 'Token Expired'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Token Expired'
+                    message: 'Token Expired'
+                sessionNotFound:
+                  summary: 'Session Not Found'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Session Not Found'
+                    message: 'Session Not Found'
+                refreshTokenInvalid:
+                  summary: 'Refresh Token Invalid'
+                  value:
+                    error: true
+                    status: 401
+                    statusText: 'Refresh Token is not valid'
+                    message: 'Refresh Token is not valid'
+        '500':
+          description: 'The server or a service it calls failed.'
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: true
+                status: 500
+                statusText: 'Some Unknown Error Found'
+                message: 'Some Unknown Error Found'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: 'http'
+      scheme: 'bearer'
+      bearerFormat: 'JWT'
+      description: 'The auth token returned by an OTP or Google login, valid for 30 minutes.'
+  schemas:
+    Health:
+      type: 'object'
+      required:
+        - 'status'
+        - 'version'
+        - 'buildTime'
+        - 'node'
+      properties:
+        status:
+          type: 'string'
+          const: 'OK'
+        version:
+          type: 'string'
+        buildTime:
+          type: 'string'
+        node:
+          type: 'string'
+    AuthResult:
+      type: 'object'
+      required:
+        - 'isRegistered'
+        - 'token'
+      properties:
+        isRegistered:
+          type: 'boolean'
+        timeoutAt:
+          type: 'string'
+          format: 'date-time'
+        retryTimeoutAt:
+          type: 'string'
+          format: 'date-time'
+        token:
+          type: 'object'
+          description: 'An auth token for an unfinished login, or access and refresh tokens for a finished one.'
+          properties:
+            auth:
+              type: 'string'
+            access:
+              type: 'string'
+            refresh:
+              type: 'string'
+        user:
+          type: 'object'
+          properties:
+            id:
+              type: 'string'
+            name:
+              type: 'string'
+            email:
+              type: 'string'
+            phone:
+              type: 'string'
+    AccessToken:
+      type: 'object'
+      required:
+        - 'accessToken'
+      properties:
+        accessToken:
+          type: 'string'
+    LogoutResult:
+      type: 'object'
+      required:
+        - 'statusCode'
+        - 'statusMessage'
+      properties:
+        statusCode:
+          type: 'integer'
+        statusMessage:
+          type: 'string'
+    GoogleLogin:
+      type: 'object'
+      required:
+        - 'code'
+      properties:
+        code:
+          type: 'string'
+          description: 'Authorization code from the Google redirect.'
+    OtpRequest:
+      type: 'object'
+      required:
+        - 'action'
+        - 'phone'
+      properties:
+        action:
+          type: 'string'
+          enum:
+            - 'login'
+            - 'register'
+        phone:
+          type: 'string'
+          pattern: '^\+?\d{7,15}$'
+    OtpVerification:
+      type: 'object'
+      required:
+        - 'otp'
+      properties:
+        otp:
+          type:
+            - 'string'
+            - 'integer'
+    Registration:
+      type: 'object'
+      required:
+        - 'dob'
+        - 'gender'
+      properties:
+        name:
+          type:
+            - 'string'
+            - 'null'
+        image:
+          type:
+            - 'string'
+            - 'null'
+        email:
+          type:
+            - 'string'
+            - 'null'
+        dob:
+          type: 'string'
+          format: 'date-time'
+        gender:
+          type: 'string'
+          enum:
+            - 'Male'
+            - 'Female'
+            - 'Other'
+    RefreshToken:
+      type: 'object'
+      required:
+        - 'refreshToken'
+      properties:
+        refreshToken:
+          type: 'string'
+    Error:
+      type: 'object'
+      required:
+        - 'error'
+        - 'status'
+      properties:
+        error:
+          type: 'boolean'
+        status:
+          type: 'integer'
+        statusText:
+          type: 'string'
+        message:
+          type: 'string'
+        unhandled:
+          type: 'boolean'

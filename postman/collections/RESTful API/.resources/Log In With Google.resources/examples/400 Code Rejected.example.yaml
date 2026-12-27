@@ -1,0 +1,32 @@
+$kind: http-example
+name: 400 Code Rejected
+request:
+  method: POST
+  url: '{{base_url}}/oauth/google'
+  headers:
+    - key: Accept
+      value: 'application/json'
+    - key: Content-Type
+      value: 'application/json'
+  body:
+    type: json
+    content: |-
+      {
+        "code": "{{google_code}}"
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    - key: Content-Type
+      value: application/json; charset=utf-8
+  body:
+    type: json
+    content: |-
+      {
+        "error": true,
+        "status": 400,
+        "statusText": "Google authorization code is invalid or expired",
+        "message": "Google authorization code is invalid or expired"
+      }
+order: 4000

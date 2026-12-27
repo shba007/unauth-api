@@ -1,0 +1,33 @@
+$kind: http-example
+name: 200 Already Registered
+request:
+  method: POST
+  url: '{{base_url}}/sms/otp'
+  headers:
+    - key: Accept
+      value: 'application/json'
+    - key: Content-Type
+      value: 'application/json'
+  body:
+    type: json
+    content: |-
+      {
+        "action": "register",
+        "phone": "+15550109200"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    - key: Content-Type
+      value: application/json;charset=UTF-8
+  body:
+    type: json
+    content: |-
+      {
+        "isRegistered": true,
+        "token": {
+          "auth": "<auth token>"
+        }
+      }
+order: 2000

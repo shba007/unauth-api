@@ -1,0 +1,22 @@
+name: Production
+values:
+  - key: base_url
+    value: https://unauth-api.example.com
+    enabled: true
+    type: default
+    description: Cloud Docker deployment from docker-compose.prod.yml; replace the placeholder locally
+  - key: test_phone
+    value: ''
+    enabled: true
+    type: default
+    description: Must equal NITRO_TEST_PHONE on the target; any other number can receive a real SMS
+  - key: test_otp
+    value: ''
+    enabled: true
+    type: secret
+    description: NITRO_TEST_OTP on the target; keep the value out of Git
+  - key: google_code
+    value: ''
+    enabled: true
+    type: secret
+    description: One-time code from the Google redirect

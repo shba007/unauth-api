@@ -1,0 +1,15 @@
+$kind: mcp-request
+name: Call Unknown Tool
+transport: sse
+url: '{{base_url}}/mcp'
+order: 3000
+message: |-
+  {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/call",
+    "params": {
+      "name": "unknown",
+      "arguments": {}
+    }
+  }

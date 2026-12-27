@@ -1,21 +1,30 @@
-import { createError, defineEventHandler, readBody } from 'nitro/h3'
+import { createError, defineEventHandler } from 'nitro/h3'
 import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
 import { $fetch } from 'ofetch'
 import { createJWTToken, createSignature, getGoogleUser, mapURL } from '~/server/utils/helpers'
 import type { AuthResponse } from '~/server/utils/models'
+import { getUpstreamStatus, isClientError, readJSONBody } from '~/server/utils/request'
 
 export default defineEventHandler<AuthResponse>(async (event) => {
   const config = useRuntimeConfig()
-  const storage = useStorage()
+  const storage = useStorage('db')
 
   try {
-    const { code } = await readBody<{ code: string }>(event)
+    const { code } = await readJSONBody<{ code: string }>(event)
+    if (typeof code !== 'string' || !code) {
+      throw createError({ statusCode: 400, statusMessage: 'Google authorization code is required' })
+    }
     const OAuthUser = await getGoogleUser({
       code,
       client_id: config.oauthGoogleId,
       client_secret: config.oauthGoogleSecret,
       redirect_uri: mapURL(config.oauthGoogleRedirect, config.apiUrl, event),
+    }).catch((error: any) => {
+      if (error?.data?.error === 'invalid_grant') {
+        throw createError({ statusCode: 400, statusMessage: 'Google authorization code is invalid or expired' })
+      }
+      throw error
     })
 
     try {
@@ -38,7 +47,7 @@ export default defineEventHandler<AuthResponse>(async (event) => {
         user,
       }
     } catch (error: any) {
-      if (error?.statusCode === 404 || error?.response?.status === 404) {
+      if (getUpstreamStatus(error) === 404) {
         const user = {
           id: OAuthUser.id,
           name: OAuthUser.name,
@@ -61,9 +70,9 @@ export default defineEventHandler<AuthResponse>(async (event) => {
       throw error
     }
   } catch (error: any) {
-    console.error('Auth oauth/google POST', error)
+    if (isClientError(error)) throw error
 
-    if (error?.statusCode && error.statusCode < 500) throw error
+    console.error('Auth oauth/google POST', error)
 
     throw createError({
       statusCode: 500,

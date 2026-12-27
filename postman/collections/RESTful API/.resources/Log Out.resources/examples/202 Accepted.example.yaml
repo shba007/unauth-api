@@ -1,0 +1,32 @@
+$kind: http-example
+name: 202 Accepted
+request:
+  method: DELETE
+  url: '{{base_url}}/logout'
+  headers:
+    - key: Accept
+      value: 'application/json'
+    - key: Content-Type
+      value: 'application/json'
+    - key: Authorization
+      value: 'Bearer {{auth_token}}'
+  body:
+    type: json
+    content: |-
+      {
+        "refreshToken": "{{refresh_token}}"
+      }
+response:
+  statusCode: 202
+  statusText: Accepted
+  headers:
+    - key: Content-Type
+      value: application/json;charset=UTF-8
+  body:
+    type: json
+    content: |-
+      {
+        "statusCode": 202,
+        "statusMessage": "Logout Successfully"
+      }
+order: 1000
