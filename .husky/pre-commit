@@ -1,36 +1,33 @@
 #!/usr/bin/env sh
 set -e
 
-# Collect staged files safely (handles spaces in paths)
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
 [ -z "$STAGED_FILES" ] && exit 0
 
-# Scan each staged file with gitleaks if available
-if command -v gitleaks >/dev/null 2>&1; then
-  echo "$STAGED_FILES" | while IFS= read -r file; do
-    if [ -f "$file" ]; then
-      gitleaks detect --source="$file" --no-git --no-banner --verbose
-    fi
-  done
+if command -v betterleaks >/dev/null 2>&1; then
+  if [ -f .betterleaksignore ]; then
+    git diff --cached --no-ext-diff --binary |
+      betterleaks stdin --no-banner --git-diff --ignore-file .betterleaksignore
+  else
+    git diff --cached --no-ext-diff --binary |
+      betterleaks stdin --no-banner --git-diff
+  fi
 else
-  echo "⚠️ gitleaks not found; skipping secret scan"
+  echo "⚠️ betterleaks not found; skipping secret scan"
 fi
 
-# Lint staged files with oxlint
 echo "$STAGED_FILES" | while IFS= read -r file; do
   if [ -f "$file" ]; then
     bunx oxlint "$file" --fix --no-error-on-unmatched-pattern
   fi
 done
 
-# Format staged files with oxfmt
 echo "$STAGED_FILES" | while IFS= read -r file; do
   if [ -f "$file" ]; then
     bunx oxfmt "$file" --write --no-error-on-unmatched-pattern --ignore-path=.oxfmtignore
   fi
 done
 
-# Re-stage only the files that were originally staged
 echo "$STAGED_FILES" | while IFS= read -r file; do
   if [ -f "$file" ]; then
     git add -- "$file"

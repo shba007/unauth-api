@@ -36,9 +36,6 @@ jobs:
       - name: ⚙️ Build Artifact
         run: bun run build
 
-      # - name: ✅ Test Code
-      #   run: bun run test
-
       - name: 🧹 Lint Code
         run: bun run lint
 

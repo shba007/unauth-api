@@ -9,7 +9,6 @@ export type HealthStatus = {
 
 export function getHealthStatus(): HealthStatus {
   const config = useRuntimeConfig()
-  // com.docker.compose.service || com.docker.swarm.task.name
   const node = process.env.HOSTNAME || 'unknown-node'
 
   return {

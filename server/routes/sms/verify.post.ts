@@ -59,7 +59,6 @@ export default defineProtectedEventHandler<AuthResponse>(async (event, user) => 
 
     user.id = response.id
 
-    // Invalidate OTP and reset counters
     phoneStatus.otp = 0
     phoneStatus.otpTimeout = ''
     phoneStatus.attempts = 0

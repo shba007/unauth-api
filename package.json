@@ -16,7 +16,7 @@
   "scripts": {
     "prepare": "husky || true",
     "dev": "nitro dev",
-    "detect": "gitleaks git --verbose",
+    "detect": "betterleaks git",
     "lint": "oxlint . --fix",
     "format": "oxfmt . --write",
     "build": "nitro build",
