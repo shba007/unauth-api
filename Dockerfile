@@ -22,7 +22,7 @@ ARG BUILD_TIME
 
 WORKDIR /app
 
-COPY --from=builder /app/.output ./.output
+COPY --from=builder --chown=bun:bun /app/.output ./.output
 
 ENV NODE_ENV=production
 ENV NITRO_APP_VERSION=$VERSION

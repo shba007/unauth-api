@@ -1,16 +1,60 @@
 services:
   app:
     image: ghcr.io/shba007/unauth-api:latest
-    env_file:
-      - .env.prod
+    environment:
+      COCKROACH_URL: ${COCKROACH_URL}
+      NITRO_API_URL: ${NITRO_API_URL}
+      NITRO_CORS_URL: ${NITRO_CORS_URL}
+      NITRO_AUTH_ACCESS_SECRET: ${NITRO_AUTH_ACCESS_SECRET}
+      NITRO_AUTH_REFRESH_SECRET: ${NITRO_AUTH_REFRESH_SECRET}
+      NITRO_AUTH_SECRET: ${NITRO_AUTH_SECRET}
+      NITRO_AUTH_WEBHOOK: ${NITRO_AUTH_WEBHOOK}
+      NITRO_OAUTH_GOOGLE_ID: ${NITRO_OAUTH_GOOGLE_ID}
+      NITRO_OAUTH_GOOGLE_SECRET: ${NITRO_OAUTH_GOOGLE_SECRET}
+      NITRO_OAUTH_GOOGLE_REDIRECT: ${NITRO_OAUTH_GOOGLE_REDIRECT}
+      NITRO_SMS_SECRET: ${NITRO_SMS_SECRET}
+      NITRO_SMS_SEND: ${NITRO_SMS_SEND}
+      NITRO_TEST_PHONE: ${NITRO_TEST_PHONE}
+      NITRO_TEST_OTP: ${NITRO_TEST_OTP}
     volumes:
       - unauth_data:/app/data
     expose:
       - 3000
+    healthcheck:
+      test: ['CMD', 'bun', '-e', "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     networks:
-      - internal
+      - front-tier
+      - back-tier
     deploy:
       replicas: 1
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - back-tier
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
       restart_policy:
         condition: on-failure
         max_attempts: 3
@@ -22,7 +66,11 @@ volumes:
       type: none
       o: bind
       device: /root/unauth-api/data
+  db-data:
 
 networks:
-  internal:
+  front-tier:
     driver: overlay
+  back-tier:
+    driver: overlay
+    internal: true
